@@ -433,3 +433,12 @@ button.ghost-d { border-color: transparent; background: transparent; }
 .vp-x { position: absolute; top: -10px; right: -10px; width: 30px; height: 30px; border-radius: 50%; padding: 0; background: #fff; }
 .vp-bar { width: 110px; height: 5px; background: #fff; opacity: .6; border-radius: 4px; margin: 8px auto 2px; }
 .fpcode { font-size: 15px; margin: 6px 0; } .fpcode b { font: 700 20px Consolas, monospace; letter-spacing: 2px; color: var(--navy); }
+
+/* 線上版首頁 */
+.ud-hero-t { display: flex; gap: 14px; align-items: center; }
+.ud-hero-t img { border-radius: 16px; flex: none; }
+.ud-hero-t h2 { margin: 0 0 4px; }
+.ud-hero-t p { margin: 0; }
+.ud-feat { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0 6px; }
+.ud-face { background: linear-gradient(135deg, #ecfdf5, #eff6ff); }
+.qbtn.hi { outline: 2px solid var(--pri, #1b3f8b); }

@@ -20,7 +20,7 @@
     const key = 'ud.guideSeen' + (Platform.user ? '.' + Platform.user.uid : '');
     if (localStorage.getItem(key)) return;
     localStorage.setItem(key, '1');
-    const ok = await UI.confirm('第一次使用嗎？要不要聽小柯用真人語音一步一步示範怎麼解壓縮、壓縮、掃毒和用密碼庫？（之後可以按右上角「🔊 語音教學」再聽）', '好，開始教學', '👋 歡迎');
+    const ok = await UI.confirm((global.Platform.desktop ? '第一次使用嗎？要不要聽小柯用真人語音一步一步示範怎麼管理行動碟：總管、防駭、保險箱、搜尋、改名與格式化？' : '第一次使用嗎？要不要聽小柯用真人語音一步一步示範手機人臉解鎖、解壓縮、壓縮、掃毒和密碼庫？') + '（之後可以按右上角「🔊 語音教學」再聽）', '好，開始教學', '👋 歡迎');
     if (ok) G.playFrom(0);
   };
 

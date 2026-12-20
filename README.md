@@ -13,6 +13,18 @@ USB 隨身碟、記憶卡、外接硬碟的管家：行動碟總管、防駭、�
 - **AI 助理（MCP）**：`ZMSUDiskMCP.exe`（stdio）讓 Claude 等 AI 助理列行動碟、搜尋、防駭檢查與修復、掃毒、複製、批次改名；不能刪除、格式化或解鎖保險箱。
 - **其他**：檔案總管右鍵選單（磁碟、資料夾、資料夾空白處：「資料助秘：行動碟管家」）、桌面捷徑、程式內更新、真人語音動態教學、MariaDB 帳號權限（單一公司）、一鍵虛擬範例（三支虛擬行動碟：業務資料、中毒的隨身碟、保險箱隨身碟＋虛擬 iPhone）。
 
+## 平台
+
+| 平台 | 下載 | 內容 |
+|---|---|---|
+| Windows 11 | [ZMSUDisk-Setup-1.0.0.exe](https://github.com/achir1015/zms-udisk/releases/latest) | 全部功能、檔案總管右鍵選單 |
+| MacBook（macOS 12 以上） | ZMSUDisk-1.0.0-mac.dmg（已公證） | 全部功能、Finder 右鍵「快速動作」；格式化 exFAT／FAT32／APFS／Mac OS 擴充格式 |
+| 線上版 | https://achir1015.github.io/zms-udisk/ | 壓縮與解壓縮、病毒規則、密碼庫、手機人臉解鎖頁 |
+| iPhone／iPad | https://achir1015.github.io/zms-udisk/ios/ （線上安裝，限登記裝置） | 手機版：人臉解鎖入口、壓縮與解壓縮、病毒規則、密碼庫 |
+| Android | ZMSUDisk-1.0.0-android.apk | 同上 |
+
+讀寫真的行動碟（總管、防駭、保險箱、格式化）要用電腦版；手機是保險箱的「臉部鑰匙」。
+
 開發：吳玉柱 先生 與 Claude AI Opus 5.5
 
 ## 開發

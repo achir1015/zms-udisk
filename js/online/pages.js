@@ -41,42 +41,58 @@
   }
 
   // ====================================================================== 首頁
+  const SITE = 'https://achir1015.github.io/zms-udisk/';
+  const VER = global.UD_VERSION || '0.9.0';
+  const REL = 'https://github.com/achir1015/zms-udisk/releases/latest/download/';
   App.register('home', {
     render(main) {
       bindDrop();
       const st = OL.stats();
+      const ua = navigator.userAgent;
+      const isIOS = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && 'ontouchend' in document);
+      const isAndroid = /Android/.test(ua);
+      const q = (ic, t, d, fn) => h('button', { class: 'qbtn', onclick: fn }, h('span', { class: 'ic' }, ic), h('div', {}, h('b', {}, t), h('small', {}, d)));
+      const kp = (n, t) => h('div', { class: 'kpi' }, h('b', {}, n), h('small', {}, t));
+      const dl = (ic, t, d, url, hi) => h('button', { class: 'qbtn' + (hi ? ' hi' : ''), onclick: () => P.openUrl(url) }, h('span', { class: 'ic' }, ic), h('div', {}, h('b', {}, t), h('small', {}, d)));
+      const hero = h('div', { class: 'card ud-hero' },
+        h('div', { class: 'ud-hero-t' },
+          h('img', { src: 'icons/icon-192.png', alt: '', width: 72, height: 72 }),
+          h('div', {}, h('h2', {}, '資料助秘行動碟管家'),
+            h('p', {}, 'USB 隨身碟、記憶卡的管家：行動碟總管、防駭（autorun、捷徑病毒）、加密保險箱與手機 Face ID 解鎖、搜尋、批次改名、格式化、壓縮與掃毒。'))),
+        h('div', { class: 'ud-feat' },
+          ['🗂️ 行動碟總管', '🛡️ 插入自動防駭', '🔐 加密保險箱', '📱 手機人臉解鎖', '🔍 搜尋與重複檔', '✏️ 批次改名', '💽 格式化', '🤖 AI 助理 MCP'].map((t) => h('span', { class: 'pill' }, t))),
+        h('p', { class: 'hint small' }, '讀寫真的行動碟要用電腦版（Windows／Mac）。' + (P.mobileApp ? '手機版提供手機人臉解鎖、壓縮與解壓縮、病毒規則檢查、密碼庫。' : '線上版可以直接用壓縮與解壓縮、病毒規則檢查、密碼庫。')));
+      const face = h('div', { class: 'card ud-face' }, h('h2', {}, '📱 手機人臉解鎖'),
+        h('p', {}, '把手機當成保險箱的鑰匙：電腦版「保險箱 → 配對手機」顯示 QR 碼，用手機相機掃描，看一下手機（Face ID／臉部解鎖）就打開行動碟上的保險箱。'),
+        h('p', { class: 'hint small' }, '臉部比對由手機本身完成，不拍照、不上傳；手機只保管加密過的鑰匙。'),
+        h('button', { class: 'primary big', onclick: () => P.openUrl(SITE + 'phone/') }, '開啟手機解鎖頁'));
+      const downloads = h('div', { class: 'card' }, h('h2', {}, '⬇ 下載與安裝（版本 ' + VER + '）'), h('div', { class: 'quick-grid' },
+        dl('🪟', 'Windows 11', '安裝檔：行動碟總管、防駭、保險箱、格式化、右鍵選單', REL + 'ZMSUDisk-Setup-' + VER + '.exe', !isIOS && !isAndroid && !P.mac),
+        dl('🍎', 'MacBook（macOS 12 以上）', '已公證的 DMG，Finder 右鍵「快速動作」', REL + 'ZMSUDisk-' + VER + '-mac.dmg', P.mac && !isIOS),
+        dl('📱', 'iPhone／iPad', '線上安裝（已登記的裝置）', SITE + 'ios/', isIOS),
+        dl('🤖', 'Android', 'APK 直接安裝', REL + 'ZMSUDisk-' + VER + '-android.apk', isAndroid),
+        dl('📄', '所有版本與說明', 'GitHub 發佈頁', 'https://github.com/achir1015/zms-udisk/releases/latest')));
       const drop = h('div', { class: 'drop', id: 'homeDrop' },
         h('div', { class: 'big-ic' }, '🗜️'),
-        h('h2', {}, P.mobileApp ? '選擇壓縮檔或檔案' : '把檔案或壓縮檔拖到這裡'),
+        h('h2', {}, P.mobileApp ? '壓縮與解壓縮' : '把檔案或壓縮檔拖到這裡'),
         h('p', { class: 'hint' }, '壓縮檔 → 「任務中心」解壓縮（會自動試密碼庫、檢查病毒規則）；一般檔案 → 「壓縮」。'),
         h('div', { class: 'row-flex', style: { justifyContent: 'center', marginTop: '8px' } },
-          h('button', { class: 'primary big', id: 'btnPickArc', onclick: async () => { const f = await OL.pick('any', true); if (f.length) App.go('tasks', { files: f }); } }, '📤 選擇壓縮檔解壓縮'),
-          h('button', { class: 'big', onclick: async () => { const f = await OL.pick('any', true); if (f.length) App.go('compress', { files: f }); } }, '🗜️ 選擇檔案壓縮'),
-          h('button', { class: 'big', onclick: async () => { const f = await OL.pick('any', true); if (f.length) App.go('browse', { files: f }); } }, '📂 開啟壓縮包瀏覽')),
+          h('button', { class: 'primary', id: 'btnPickArc', onclick: async () => { const f = await OL.pick('any', true); if (f.length) App.go('tasks', { files: f }); } }, '📤 選擇壓縮檔解壓縮'),
+          h('button', { onclick: async () => { const f = await OL.pick('any', true); if (f.length) App.go('compress', { files: f }); } }, '🗜️ 選擇檔案壓縮'),
+          h('button', { onclick: async () => { const f = await OL.pick('any', true); if (f.length) App.go('browse', { files: f }); } }, '📂 開啟壓縮包瀏覽')),
         privacy());
-      const q = (ic, t, d, fn) => h('button', { class: 'qbtn', onclick: fn }, h('span', { class: 'ic' }, ic), h('div', {}, h('b', {}, t), h('small', {}, d)));
-      const ok = (b, t) => h('span', {}, h('i', { class: 'dot ' + (b ? 'ok' : 'warn') }), t);
-      const kp = (n, t) => h('div', { class: 'kpi' }, h('b', {}, n), h('small', {}, t));
       main.append(
-        h('div', { class: 'grid2' },
-          h('div', {}, drop),
+        h('div', { class: 'grid2' }, hero, face),
+        P.mobileApp ? null : downloads,
+        h('div', { class: 'grid2' }, h('div', {}, drop),
           h('div', { class: 'card' }, h('h2', {}, '👋 歡迎使用' + (P.mobileApp ? '手機版' : '線上版')),
-            h('div', { class: 'kpis' }, kp(st.jobs_today || 0, '今天的任務'), kp(st.passwords || 0, '密碼庫密碼'), kp(st.threats || 0, '擋下的威脅'), kp(F.size(st.saved || 0), '特殊壓縮省下')),
-            h('h3', {}, '引擎狀態'),
-            h('div', { class: 'eng' },
-              ok(true, '7-Zip 引擎（WebAssembly：ZIP／7Z／RAR／TAR／ISO…）'),
-              ok(true, '舊編碼 ZIP 與損壞 ZIP 修復'),
-              ok(true, '內建病毒規則（EICAR、偽裝副檔名、巨集…）'),
-              ok(false, 'Defender／KicomAV、工作流程、右鍵選單：電腦版')))),
-        h('div', { class: 'card' }, h('h2', {}, '常用功能'), h('div', { class: 'quick-grid' },
-          q('🔑', '密碼庫', '常用密碼、自動收錄成功的密碼，加密包自動試', () => App.go('vault')),
-          q('🛡️', '防毒中心', '內建規則檢查檔案與壓縮檔內容', () => App.go('antivirus')),
-          q('🎞️', '特殊壓縮', '批次縮小照片，失敗可單獨重試', () => App.go('special')),
-          q('🛠️', '修復取回', '損壞的壓縮檔，救回完整的檔案', () => App.go('toolbox', { tool: 'repair' })),
-          q('🔍', '跨包搜尋', '在很多壓縮檔裡找檔案', () => App.go('toolbox', { tool: 'search' })),
-          q('⚖️', '資料對比', '兩個壓縮檔哪裡不一樣', () => App.go('toolbox', { tool: 'compare' })),
-          q('#️⃣', '檔案校驗', 'CRC32、MD5、SHA-256，產生與驗證校驗清單', () => App.go('toolbox', { tool: 'hash' })),
-          q('💻', '下載電腦版', 'Windows／Mac：工作流程、Defender、右鍵選單、多人權限', () => P.openUrl(DL)))));
+            h('div', { class: 'kpis' }, kp(st.jobs_today || 0, '今天的任務'), kp(st.passwords || 0, '密碼庫密碼'), kp(st.threats || 0, '擋下的威脅')),
+            h('div', { class: 'quick-grid' },
+              q('🔑', '密碼庫', '常用密碼、加密包自動試', () => App.go('vault')),
+              q('🛡️', '防毒中心', '內建規則檢查檔案與壓縮檔', () => App.go('antivirus')),
+              q('🛠️', '修復取回', '損壞的壓縮檔救回完整檔案', () => App.go('toolbox', { tool: 'repair' })),
+              q('#️⃣', '檔案校驗', 'CRC32、MD5、SHA-256', () => App.go('toolbox', { tool: 'hash' })),
+              P.mobileApp ? q('💻', '下載電腦版', 'Windows／Mac 才能管理真的行動碟', () => P.openUrl('https://github.com/achir1015/zms-udisk/releases/latest')) : null))));
     },
     onFiles(files) { routeFiles(files); },
   });

@@ -85,5 +85,5 @@
         h('button', { class: 'big', onclick: () => { location.href = 'phone/'; } }, '📱 手機人臉解鎖頁')))));
   }
 
-  App.register('home', page);
+  if (P.desktop) App.register('home', page);      // 線上版／手機版的首頁在 js/online/pages.js
 })(window);
