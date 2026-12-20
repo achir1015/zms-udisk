@@ -19,6 +19,8 @@
     onLoggedOut: null,
   };
 
+  Object.defineProperty(P, 'mac', { get: () => !!(P.state && P.state.os === 'mac') || (!P.desktop && /Mac OS X/.test(navigator.userAgent) && !('ontouchend' in document)) });
+
   P.setSession = (s) => { P.sid = s || ''; if (s) sessionStorage.setItem('ud_sid', s); else sessionStorage.removeItem('ud_sid'); };
 
   async function req(name, opts, q) {

@@ -9,6 +9,8 @@ import mimetypes
 import os
 import secrets
 import shutil
+import subprocess
+import sys
 import tempfile
 import threading
 import time
@@ -78,7 +80,7 @@ def _new_session(a):
 # ==================================================================== 登入與帳號
 def api_state(h, q, body):
     a = SESSIONS.get(h.headers.get("X-Session") or "")
-    out = dict(ready=STATE["ready"], error=STATE["error"], app=APP_NAME, version=APP_VERSION, credit=CREDIT,
+    out = dict(ready=STATE["ready"], error=STATE["error"], app=APP_NAME, version=APP_VERSION, credit=CREDIT, os=("mac" if sys.platform == "darwin" else "win" if os.name == "nt" else "linux"),
                native=bool(STATE["native"]), funcs=[dict(id=f[0], name=f[1], desc=f[2]) for f in FUNCS],
                roles=ROLES, last_user=STATE["st"].last_user if STATE["st"] else "")
     if STATE["ready"]:
@@ -323,6 +325,8 @@ def api_arc_open(h, q, body):
         raise BizError("這個檔案有病毒或木馬，已刪除暫存檔")
     if items and os.name == "nt":
         os.startfile(items[0])
+    elif items and sys.platform == "darwin":
+        subprocess.Popen(["open", items[0]])
     return dict(path=items[0] if items else "")
 
 
@@ -645,7 +649,7 @@ def api_workflow_runs(h, q, body):
 def api_shell_status(h, q, body):
     from . import shell
     _sess(h, q)
-    return dict(installed=shell.installed(), supported=os.name == "nt")
+    return dict(installed=shell.installed(), supported=os.name == "nt" or sys.platform == "darwin")
 
 
 def api_shell_install(h, q, body):
@@ -653,10 +657,15 @@ def api_shell_install(h, q, body):
     a = _sess(h, q)
     a.need("SYS", 1)
     try:
+        flag = os.path.join(data_dir(), "mac-shell-off")
         if body.get("on", True):
             shell.install()
+            if os.path.exists(flag):
+                os.remove(flag)
         else:
             shell.uninstall()
+            if sys.platform == "darwin":
+                open(flag, "w").close()
     except Exception as e:
         raise BizError(str(e))
     a.log("shell_" + ("on" if body.get("on", True) else "off"))
@@ -788,6 +797,9 @@ def api_native(h, q, body):
         p = body.get("path") or ""
         if os.path.isdir(p) and os.name == "nt":
             os.startfile(p)
+            return True
+        if os.path.isdir(p) and sys.platform == "darwin":
+            subprocess.Popen(["open", p])
             return True
         return nat.reveal(p)
     if what == "open_url":

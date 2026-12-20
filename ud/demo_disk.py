@@ -46,11 +46,24 @@ def _touch(p, days_ago):
 def _shortcut(lnk, target, args, icon=""):
     """建立一個「捷徑病毒」樣式的 .lnk（目標是 cmd.exe，但參數只是 echo，不會做任何事）。"""
     if os.name != "nt":
+        _write_lnk(lnk, target, args, icon or "shell32.dll,3")
         return
     ps = ("$s=(New-Object -ComObject WScript.Shell).CreateShortcut('%s'); $s.TargetPath='%s'; $s.Arguments='%s'; "
           "$s.IconLocation='%s'; $s.Save()" % (lnk.replace("'", "''"), target, args.replace("'", "''"), icon or "shell32.dll,3"))
     subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True, timeout=30,
                    creationflags=NO_WINDOW)
+
+
+def _write_lnk(lnk, target, args, icon):
+    """不是 Windows 時自己寫 .lnk（Shell Link 格式：標頭＋相對路徑、參數、圖示三段 Unicode 字串）。只是文字，不會執行。"""
+    import struct
+    import uuid
+    flags = 0x08 | 0x20 | 0x40 | 0x80              # HasRelativePath、HasArguments、HasIconLocation、IsUnicode
+    head = struct.pack("<I16sIIQQQIIIHHII", 0x4C, uuid.UUID("00021401-0000-0000-C000-000000000046").bytes_le, flags,
+                       0x20, 0, 0, 0, 0, 3, 7, 0, 0, 0, 0)
+    body = b"".join(struct.pack("<H", len(t)) + t.encode("utf-16-le") for t in (target, args, icon))
+    with open(lnk, "wb") as f:
+        f.write(head + body)
 
 
 def make_drive1():

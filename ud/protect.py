@@ -9,6 +9,7 @@
 修復都會先把可疑檔案放進隔離區（可還原），不會直接刪除。
 """
 import os
+import sys
 import re
 import struct
 import subprocess
@@ -25,9 +26,22 @@ LNK_BAD = re.compile(r"(cmd(\.exe)?|wscript|cscript|rundll32|powershell|mshta|re
 SAFE_ROOT = {"system volume information", "$recycle.bin", "autorun.inf"}
 
 
+UF_HIDDEN = 0x8000          # macOS：FAT／exFAT 的「隱藏」屬性對應到這個旗標
+
+
 def _attrs(p):
+    """回傳 Windows 樣式的屬性位元（1 唯讀、2 隱藏、4 系統、0x10 資料夾）；Mac 用 st_flags 與寫入權限換算。"""
     if os.name != "nt":
-        return 0
+        try:
+            st = os.lstat(p)
+        except OSError:
+            return 0
+        a = 0x10 if os.path.isdir(p) else 0
+        if getattr(st, "st_flags", 0) & UF_HIDDEN:
+            a |= 2
+        if not st.st_mode & 0o200:
+            a |= 1
+        return a
     import ctypes
     a = ctypes.windll.kernel32.GetFileAttributesW(p)
     return 0 if a == 0xFFFFFFFF else a
@@ -37,6 +51,15 @@ def _set_attrs(p, a):
     if os.name == "nt":
         import ctypes
         ctypes.windll.kernel32.SetFileAttributesW(p, a)
+        return
+    try:                                        # Mac：隱藏＝UF_HIDDEN；唯讀＝拿掉寫入權限；系統屬性沒有對應
+        st = os.lstat(p)
+        fl = getattr(st, "st_flags", 0)
+        os.chflags(p, (fl | UF_HIDDEN) if a & 2 else (fl & ~UF_HIDDEN))
+        mode = st.st_mode & 0o7777
+        os.chmod(p, (mode & ~0o222) if a & 1 else (mode | 0o200))
+    except (OSError, AttributeError):
+        pass
 
 
 def lnk_target(path):
@@ -240,6 +263,8 @@ def usb_write_policy():
 
 
 def set_usb_write_policy(on):
+    if os.name != "nt":
+        raise RuntimeError("macOS 沒有「所有 USB 行動碟唯讀」的系統設定；可以對單一行動碟使用「唯讀保護」")
     path = r"HKLM:\SYSTEM\CurrentControlSet\Control\StorageDevicePolicies"
     _runas_ps("New-Item -Path '%s' -Force | Out-Null; Set-ItemProperty -Path '%s' -Name WriteProtect -Type DWord -Value %d"
               % (path, path, 1 if on else 0))
@@ -247,7 +272,19 @@ def set_usb_write_policy(on):
 
 
 def set_volume_readonly(letter, on):
-    """單一行動碟唯讀（diskpart 的磁碟區屬性；拔掉再插回仍有效，其他電腦則依該電腦而定）。"""
+    """單一行動碟唯讀（diskpart 的磁碟區屬性；拔掉再插回仍有效，其他電腦則依該電腦而定）。
+    macOS：letter 是裝置代號（disk4s1），用 diskutil 重新掛載成唯讀（拔掉再插回就恢復）。"""
+    if sys.platform == "darwin":
+        import subprocess
+        if not letter:
+            raise RuntimeError("找不到這個行動碟的裝置代號")
+        r = subprocess.run(["diskutil", "unmount", "/dev/" + letter], capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError("還有程式正在使用這個行動碟，請關閉裡面的檔案再試一次")
+        r = subprocess.run(["diskutil", "mount"] + (["readOnly"] if on else []) + ["/dev/" + letter], capture_output=True, text=True, timeout=60)
+        if r.returncode != 0:
+            raise RuntimeError("重新掛載失敗：" + (r.stderr or r.stdout).strip()[-200:])
+        return True
     script = ("$t=[IO.Path]::GetTempFileName(); Set-Content -Path $t -Encoding ascii -Value \"select volume %s`r`n"
               "attributes volume %s readonly\"; $o = diskpart /s $t; Remove-Item $t; if ($LASTEXITCODE -ne 0) { throw ($o -join ' ') }"
               % (letter, "set" if on else "clear"))

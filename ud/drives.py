@@ -73,9 +73,9 @@ def make_virtual(n, label, capacity_gb=8, fs="exFAT", model=""):
 
 def _write_meta(p, meta):
     fp = os.path.join(p, ".zms-virtual.json")
-    if os.name == "nt" and os.path.exists(fp):
-        import ctypes
-        ctypes.windll.kernel32.SetFileAttributesW(fp, 0x80)     # 隱藏檔不能用 "w" 覆寫
+    if os.path.exists(fp):
+        from . import protect
+        protect._set_attrs(fp, 0x80)                            # 隱藏檔不能用 "w" 覆寫
     with open(fp, "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False)
     _hide(fp)
@@ -89,12 +89,11 @@ def set_virtual(drive_id, **kw):
 
 
 def _hide(path):
-    if os.name == "nt":
-        try:
-            import ctypes
-            ctypes.windll.kernel32.SetFileAttributesW(path, 0x2)
-        except Exception:
-            pass
+    try:
+        from . import protect
+        protect._set_attrs(path, 0x2)
+    except Exception:
+        pass
 
 
 # ------------------------------------------------------------------ Windows 真的磁碟機
@@ -169,20 +168,56 @@ def real_drives():
     return out
 
 
+_MAC_INFO = {}      # 掛載點 → (裝置代號, diskutil 資訊)；diskutil 每次要 0.2 秒，插拔時才重新查
+
+
+def _mac_info(p):
+    import plistlib
+    try:
+        dev = os.stat(p).st_dev
+    except OSError:
+        return {}
+    c = _MAC_INFO.get(p)
+    if c and c[0] == dev:
+        return c[1]
+    try:
+        r = subprocess.run(["diskutil", "info", "-plist", p], capture_output=True, timeout=15)
+        info = plistlib.loads(r.stdout) if r.returncode == 0 else {}
+    except Exception:
+        info = {}
+    _MAC_INFO[p] = (dev, info)
+    return info
+
+
+MAC_BUS = {"USB": "USB", "Secure Digital": "SD 卡", "SD": "SD 卡", "Thunderbolt": "Thunderbolt", "SATA": "SATA",
+           "PCI-Express": "NVMe", "Apple Fabric": "內接", "Disk Image": "磁碟映像"}
+
+
 def _mac_drives():
     out = []
     base = "/Volumes"
     if not os.path.isdir(base):
         return out
-    for n in os.listdir(base):
+    for n in sorted(os.listdir(base)):
         p = os.path.join(base, n)
-        if os.path.ismount(p) and not os.path.realpath(p) == "/":
-            try:
-                du = shutil.disk_usage(p)
-            except OSError:
-                continue
-            out.append(dict(id=n, letter=n, root=p + "/", label=n, fs="", total=du.total, free=du.free, serial=n,
-                            removable=True, usb=True, virtual=False, bus="USB", system=False, model=""))
+        if not os.path.ismount(p) or os.path.realpath(p) == "/":
+            continue
+        try:
+            du = shutil.disk_usage(p)
+        except OSError:
+            continue
+        i = _mac_info(p)
+        proto = i.get("BusProtocol") or ""
+        internal = bool(i.get("Internal")) or proto in ("Apple Fabric", "PCI-Express")
+        image = proto == "Disk Image" or i.get("VirtualOrPhysical") == "Virtual" and proto != "USB"
+        usb = not internal and not image and (proto in ("USB", "Secure Digital", "SD", "Thunderbolt")
+                                              or bool(i.get("Removable") or i.get("RemovableMedia") or i.get("Ejectable")))
+        fs = i.get("FilesystemUserVisibleName") or i.get("FilesystemName") or i.get("FilesystemType") or ""
+        fs = {"ExFAT": "exFAT", "MS-DOS FAT32": "FAT32", "MS-DOS (FAT32)": "FAT32", "Windows NT File System (NTFS)": "NTFS"}.get(fs, fs)
+        out.append(dict(id=n, letter=n, root=p + "/", label=i.get("VolumeName") or n, fs=fs, total=du.total, free=du.free,
+                        serial=i.get("VolumeUUID") or i.get("DiskUUID") or n, removable=usb, usb=usb, virtual=False,
+                        bus=MAC_BUS.get(proto, proto), system=bool(i.get("Internal")) and not usb, model=i.get("MediaName") or "",
+                        device=i.get("DeviceIdentifier") or "", whole=i.get("ParentWholeDisk") or ""))
     return out
 
 
@@ -228,8 +263,13 @@ def eject(drive_id):
             if not os.path.exists(d["root"]):
                 return dict(ok=True, msg="%s 已安全退出，可以拔除了" % d["letter"])
         raise RuntimeError("還有程式正在使用這個行動碟（例如開著裡面的檔案），請關閉後再試一次")
-    subprocess.run(["diskutil", "eject", d["root"]], capture_output=True, timeout=60)
-    return dict(ok=True, msg="已退出")
+    r = subprocess.run(["diskutil", "eject", d.get("whole") or d["root"]], capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        r = subprocess.run(["diskutil", "unmount", d["root"]], capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        raise RuntimeError("還有程式正在使用這個行動碟（例如開著裡面的檔案），請關閉後再試一次")
+    _MAC_INFO.pop(d["root"].rstrip("/"), None)
+    return dict(ok=True, msg="「%s」已安全退出，可以拔除了" % d["label"])
 
 
 def all_virtual():

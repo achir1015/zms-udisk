@@ -46,6 +46,18 @@
 
     async shell() {
       const s = await P.get('shell_status');
+      if (P.mac) {
+        this.card('Finder 右鍵「快速動作」',
+          h('p', {}, '開啟後，在 Finder 對行動碟、資料夾或檔案按右鍵 →「快速動作」會出現：'),
+          h('ul', { class: 'small' }, h('li', {}, '行動碟管家：開啟、防駭檢查、病毒掃描、加密保險箱、搜尋這裡、批次改名、安全退出'),
+            h('li', {}, '行動碟管家：解壓縮（壓縮檔）、壓縮成 ZIP')),
+          h('p', { class: 'hint small' }, '第一次開啟程式時會自動安裝。沒看到的話：系統設定 → 鍵盤 → 鍵盤快速鍵 → 服務，勾選「行動碟管家：…」。'),
+          h('div', { class: 'acts' }, s.installed ? h('span', { class: 'pill ok' }, '✅ 已啟用') : h('span', { class: 'pill' }, '未啟用'),
+            h('button', { class: s.installed ? '' : 'primary', onclick: async () => { try { const r = await P.api('shell_install', { on: !s.installed }); UI.toast(r.installed ? '快速動作已啟用' : '快速動作已移除', 'ok'); this.show('shell'); } catch (e) { UI.toast(e.message, 'err'); } } }, s.installed ? '移除快速動作' : '啟用快速動作')));
+        this.card('Dock 與桌面', h('p', {}, '在桌面建立「資料助秘行動碟管家線上版」的替身。也可以把程式拖到 Dock 固定。'),
+          h('div', { class: 'acts' }, h('button', { class: 'primary', onclick: async () => { try { await P.api('shortcut'); UI.toast('已在桌面建立替身', 'ok'); } catch (e) { UI.toast(e.message, 'err'); } } }, '🖥 建立桌面替身')));
+        return;
+      }
       this.card('檔案總管右鍵選單',
         h('p', {}, '開啟後，在檔案總管按右鍵會出現行動碟管家的圖示：'),
         h('ul', { class: 'small' }, h('li', {}, '對行動碟、記憶卡（磁碟）：「資料助秘：行動碟管家」→ 開啟、防駭檢查、病毒掃描、保險箱（手機人臉解鎖）、搜尋、批次改名、格式化、安全退出'),

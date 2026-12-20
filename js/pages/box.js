@@ -36,7 +36,7 @@
         h('div', { class: 'grow' }, h('b', {}, b.name), b.letter ? h('span', { class: 'pill' }, '💽 ' + b.letter + ':') : null, ' ', pend, b.missing ? h('span', { class: 'pill bad' }, '行動碟被拔掉了：變更暫存在這台電腦，插回會自動寫回') : null,
           h('div', { class: 'small muted' }, '解鎖方式：' + ({ password: '密碼', phone: '📱 手機人臉', recovery: '復原碼' }[b.how] || b.how) + '　解鎖時間 ' + b.opened_at + '　最近寫回 ' + (b.last_sync || '—') + '　（每 30 秒自動寫回）')),
         h('div', { class: 'row-flex' },
-          h('button', { class: 'primary', onclick: () => P.api('box_browse', { id: b.id }) }, '📂 開啟'),
+          h('button', { class: 'primary', onclick: () => P.api('box_browse', { id: b.id }) }, P.mac ? '📂 在 Finder 開啟' : '📂 開啟'),
           h('button', { onclick: () => App.go('explorer', { path: b.letter ? b.letter + ':\\' : b.work }) }, '💾 用行動碟總管'),
           h('button', { onclick: async () => { try { const r = await P.api('box_sync', { id: b.id }); UI.toast('已寫回：新增 ' + r.added + '、修改 ' + r.modified + '、刪除 ' + r.removed, 'ok'); App.go('box'); } catch (e) { UI.toast(e.message, 'err'); } } }, '💾 立即寫回'),
           P.can('BOX', 2) && info ? h('button', { id: 'boxPair', onclick: () => this.pair(b) }, '📱 配對手機') : null,

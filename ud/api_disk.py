@@ -8,6 +8,8 @@ import os
 import queue
 import secrets
 import shutil
+import subprocess
+import sys
 import threading
 import time
 
@@ -346,6 +348,11 @@ def api_drive_label(h, q, body):
         import ctypes
         if not ctypes.windll.kernel32.SetVolumeLabelW(d["root"], lab):
             raise BizError("無法修改名稱（FAT32 最多 11 個英數字；或需要系統管理員權限）")
+    elif sys.platform == "darwin":
+        r = subprocess.run(["diskutil", "rename", d.get("device") or d["root"], lab or "UNTITLED"], capture_output=True, text=True)
+        if r.returncode != 0:
+            raise BizError("無法修改名稱：" + (r.stderr or r.stdout).strip()[-200:])
+        D._MAC_INFO.clear()
     dlog(d["serial"], lab, "label", "info", "名稱 %s → %s" % (d["label"], lab), a.uid)
     return {}
 
@@ -486,9 +493,15 @@ def api_ex_open(h, q, body):
         d = D.drive_of_path(p)
         if d and (d["usb"] or d["virtual"]):
             raise BizError("NEED_CONFIRM:這是行動碟上的程式（%s）。行動碟上的程式常是病毒，確定要執行嗎？建議先掃毒。" % ext)
+    _open_native(p)
+    return {}
+
+
+def _open_native(p):
     if os.name == "nt":
         os.startfile(p)
-    return {}
+    elif sys.platform == "darwin":
+        subprocess.Popen(["open", p])
 
 
 def api_ex_props(h, q, body):
@@ -691,10 +704,12 @@ def api_prot_readonly(h, q, body):
         msg = "虛擬行動碟的檔案已%s唯讀（模擬）" % ("設為" if on else "取消")
     else:
         try:
-            protect.set_volume_readonly(d["letter"], on)
+            protect.set_volume_readonly(d.get("device") if sys.platform == "darwin" else d["letter"], on)
         except RuntimeError as e:
             raise BizError(str(e))
-        msg = "%s: 已%s唯讀保護" % (d["letter"], "開啟" if on else "關閉")
+        msg = ("「%s」已%s唯讀（拔掉再插回會恢復可寫入）" % (d["label"], "重新掛載成" if on else "取消")) if sys.platform == "darwin" \
+            else "%s: 已%s唯讀保護" % (d["letter"], "開啟" if on else "關閉")
+        D._MAC_INFO.clear()
     dlog(d["serial"], d["label"], "readonly", "info", msg, a.uid)
     return dict(msg=msg)
 
@@ -873,7 +888,10 @@ def api_box_browse(h, q, body):
     ob = B.OPEN.get(body.get("id"))
     if not ob:
         raise BizError("保險箱沒有開著")
-    _srv().STATE["native"] and _srv().STATE["native"].reveal(ob.work if not ob.letter else ob.letter + ":\\")
+    if sys.platform == "darwin":
+        _open_native(ob.work)                     # Mac 沒有磁碟機代號：直接在 Finder 打開解鎖後的資料夾
+    else:
+        _srv().STATE["native"] and _srv().STATE["native"].reveal(ob.work if not ob.letter else ob.letter + ":\\")
     return {}
 
 

@@ -172,6 +172,19 @@ def run_web(port):
         server.stop_database()
 
 
+def _mac_auto_shell():
+    """Mac：第一次開啟（或 App 搬了位置）時自動裝 Finder 快速動作；使用者自己移除過就不再裝。"""
+    try:
+        from ud import shell
+        from ud.settings import data_dir
+        flag = os.path.join(data_dir(), "mac-shell-off")
+        if not os.path.exists(flag) and not shell.installed():
+            shell.install()
+    except Exception:
+        import traceback
+        traceback.print_exc()          # 寫進 app.log
+
+
 def run_desktop(shell_cmd=None):
     from ud import APP_NAME, single
     from ud.settings import data_dir
@@ -197,6 +210,8 @@ def run_desktop(shell_cmd=None):
         import time
         server.STATE["shell"].append(dict(shell_cmd, t=time.time()))
     threading.Thread(target=server.start_database, daemon=True).start()
+    if sys.platform == "darwin" and getattr(sys, "frozen", False):
+        threading.Thread(target=_mac_auto_shell, daemon=True).start()
     srv = server.serve(None)
     port = srv.server_address[1]
     with open(os.path.join(data_dir(), "instance.json"), "w", encoding="utf-8") as f:

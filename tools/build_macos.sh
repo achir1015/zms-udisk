@@ -10,7 +10,7 @@ export SSL_CERT_FILE="$($PY -c 'import certifi; print(certifi.where())')"
 VER=$($PY -c "import ud; print(ud.APP_VERSION)")
 NAME="資料助秘行動碟管家線上版"
 APPID="ZMSUDisk"
-BUNDLE_ID="com.achir.zmsarchive"
+BUNDLE_ID="com.achir.zmsudisk"
 echo "== 版本 $VER"
 
 [ -x packaging/mariadb-mac/bin/mariadbd ] || { echo "缺少 packaging/mariadb-mac（可從 zms-flipbook 複製）"; exit 1; }
@@ -29,17 +29,7 @@ done
 iconutil -c icns "$SET" -o build-mac/icon.icns
 
 echo "== PyInstaller"
-$PY -m PyInstaller main.py --noconfirm --clean --onedir --windowed --name "$APPID" \
-  --icon build-mac/icon.icns --distpath dist-mac --workpath build/pyi-mac \
-  --osx-bundle-identifier "$BUNDLE_ID" \
-  --add-data build/site:site \
-  --exclude-module tkinter --exclude-module test \
-  --hidden-import pymysql --hidden-import certifi \
-  --collect-all webview --collect-all py7zr --collect-all pyzipper --collect-all kicomav \
-  --collect-all imageio_ffmpeg --collect-all pikepdf --collect-submodules PIL \
-  --hidden-import zstandard --hidden-import lz4.frame --hidden-import rarfile \
-  --hidden-import inflate64 --hidden-import pyppmd --hidden-import pybcj \
-  --hidden-import multivolumefile --hidden-import brotli
+$PY -m PyInstaller ZMSUDisk.spec --noconfirm --clean --distpath dist-mac --workpath build/pyi-mac
 
 APP=dist-mac/$APPID.app
 [ -d "$APP" ] || { echo "找不到 $APP"; ls dist-mac; exit 1; }
@@ -74,6 +64,7 @@ if [ -n "$IDENT" ]; then
     while IFS= read -r -d '' f; do
       if file -b "$f" | grep -q Mach-O; then codesign --force --timestamp --options runtime --entitlements "$ENT" -s "$IDENT" "$f"; fi
     done
+  codesign --force --timestamp --options runtime --entitlements "$ENT" -s "$IDENT" "$FINAL/Contents/MacOS/${APPID}MCP"
   codesign --force --timestamp --options runtime --entitlements "$ENT" -s "$IDENT" "$FINAL/Contents/MacOS/$APPID"
   codesign --force --timestamp --options runtime --entitlements "$ENT" -s "$IDENT" "$FINAL"
 else

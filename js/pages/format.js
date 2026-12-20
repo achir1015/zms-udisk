@@ -36,7 +36,7 @@
         h('p', {}, '要格式化 ', h('b', {}, Disk.name(d)), '（' + F.size(d.total) + '）成 ', h('b', {}, st.fs), '，名稱「' + (st.label || '無') + '」，' + (st.quick ? '快速' : '完整') + '格式化。'),
         h('p', { class: 'warnbox' }, '上面有 ' + c.files + ' 個檔案會全部清除' + (c.boxes.length ? '，包括 ' + c.boxes.length + ' 個加密保險箱（' + c.boxes.map((b) => b.name).join('、') + '）' : '') + '。'),
         d.virtual ? h('p', { class: 'hint' }, '這是虛擬行動碟：只會清空練習用的資料夾。') : h('p', { class: 'hint' }, 'Windows 會跳出「使用者帳戶控制」視窗，請按「是」。'),
-        h('p', {}, '請輸入要格式化的磁碟機代號「', h('b', {}, d.letter), '」確認：'), letter),
+        h('p', {}, P.mac && !d.virtual ? '請輸入要格式化的行動碟名稱「' : '請輸入要格式化的磁碟機代號「', h('b', {}, d.letter), '」確認：'), letter),
       buttons: [{ text: '取消' }, { text: '確定格式化', cls: 'danger', onclick: async () => {
         try { await P.api('fmt_run', { id: st.id, fs: st.fs, label: st.label, unit: st.unit, quick: st.quick, confirm_letter: letter.value }); UI.toast('開始格式化，可以在任務中心看進度', 'ok'); App.go('tasks'); } catch (e) { UI.toast(e.message, 'err'); return false; }
       } }] });

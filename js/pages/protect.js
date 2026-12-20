@@ -74,7 +74,7 @@
     async readonly(d) {
       UI.dialog({ title: '🔒 唯讀保護：' + Disk.name(d), width: '560px', body: h('div', {},
         h('p', {}, '開啟唯讀後，這支行動碟不能寫入、修改或刪除檔案——病毒也寫不進去。適合放安裝檔、重要資料的行動碟。'),
-        h('p', { class: 'hint' }, d.virtual ? '虛擬行動碟：會把裡面的檔案設成唯讀（模擬）。' : '真的行動碟要系統管理員權限：按下後 Windows 會跳出「使用者帳戶控制」，請按「是」。'),
+        h('p', { class: 'hint' }, d.virtual ? '虛擬行動碟：會把裡面的檔案設成唯讀（模擬）。' : (P.mac ? 'Mac：會把這支行動碟重新掛載成唯讀，拔掉再插回就恢復可寫入。' : '真的行動碟要系統管理員權限：按下後 Windows 會跳出「使用者帳戶控制」，請按「是」。')),
         h('p', { class: 'hint small' }, '另外在「自動保護」可以設定「這台電腦所有 USB 行動碟都唯讀」。')),
       buttons: [{ text: '取消' }, { text: '取消唯讀', onclick: () => act(false) }, { text: '開啟唯讀', cls: 'primary', onclick: () => act(true) }] });
       async function act(on) { try { const r = await P.api('prot_readonly', { id: d.id, on }); UI.toast(r.msg, 'ok'); } catch (e) { UI.toast(e.message, 'err'); } }
@@ -93,7 +93,7 @@
         sw('activity_monitor', '監看檔案活動（勒索軟體警示）', '記錄行動碟上的新增、修改、刪除；10 秒內大量修改會立刻警示'),
         sw('insert_open', '插入時叫出行動碟管家', '把視窗拉到最前面'),
         sw('show_hidden', '檔案總管預設顯示隱藏檔', '')),
-      h('div', { class: 'card' }, h('h2', {}, '🔒 這台電腦的 USB 寫入保護'),
+      P.mac ? null : h('div', { class: 'card' }, h('h2', {}, '🔒 這台電腦的 USB 寫入保護'),
         h('p', {}, '目前：', r.usb_readonly ? h('b', { class: 'bad-t' }, '所有 USB 行動碟都是唯讀') : h('b', {}, '可以寫入')),
         h('p', { class: 'hint' }, '開啟後，插到這台電腦的任何 USB 行動碟都不能寫入（防止資料被複製帶走、防止病毒寫入）。需要系統管理員權限，Windows 會跳出確認視窗。已經插著的行動碟要拔掉重插才會生效。'),
         r.can_edit ? h('button', { class: r.usb_readonly ? '' : 'primary', onclick: async () => { try { const x = await P.api('prot_policy', { usb_readonly: !r.usb_readonly }); UI.toast(x.usb_readonly ? '已開啟 USB 唯讀' : '已關閉 USB 唯讀', 'ok'); this.show('policy'); } catch (e) { UI.toast(e.message, 'err'); } } }, r.usb_readonly ? '關閉 USB 唯讀' : '開啟 USB 唯讀') : null));
