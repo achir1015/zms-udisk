@@ -1,4 +1,10 @@
 # 資料助秘行動碟管家線上版
+<img width="1919" height="1079" alt="image" src="https://github.com/user-attachments/assets/8334a222-46e8-4b00-87c4-7bd6d5f0a5b9" />
+說明
+
+
+https://github.com/user-attachments/assets/c8f76522-68d2-409b-9b3b-e47d92d59703
+
 
 USB 隨身碟、記憶卡、外接硬碟的管家：行動碟總管、防駭、加密保險箱（手機 Face ID／臉部解鎖）、搜尋、批次改名、格式化，加上壓縮與解壓縮、掃毒。全繁體中文。
 
