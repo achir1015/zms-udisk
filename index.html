@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>資料助秘行動碟管家線上版</title>
+<meta name="description" content="資料助秘行動碟管家：USB 隨身碟、記憶卡的檔案總管，防駭（autorun、捷徑病毒）、加密保險箱與手機 Face ID 解鎖、搜尋、批次改名、格式化、壓縮與解壓縮、掃毒。">
+<meta name="theme-color" content="#1b3f8b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="行動碟管家">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand" id="brand"><img src="icons/icon-192.png" alt=""><div><b>資料助秘</b><span>行動碟管家</span></div></div>
+  <nav class="tabs" id="tabs"></nav>
+  <div class="right">
+    <button id="btnGuide" class="ghost" title="小柯用真人語音一步一步示範">🔊 語音教學</button>
+    <button id="btnUser" class="ghost" title="帳號"></button>
+  </div>
+</header>
+<main id="main"></main>
+<div id="splash"><img src="icons/icon-192.png" alt=""><p id="splashMsg">載入中…</p></div>
+
+<script src="js/version.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/platform.js"></script>
+<script src="js/fmt.js"></script>
+<script src="js/app.js"></script>
+<script src="js/jobs.js"></script>
+<script src="vendor/peerjs/peerjs.min.js"></script>
+<script src="js/linkcore.js"></script>
+<script src="js/disk.js"></script>
+<script src="js/link.js"></script>
+<script src="js/vphone.js"></script>
+<script src="js/online/zipjs.js"></script>
+<script src="js/online/engine.js"></script>
+<script src="js/pages/home.js"></script>
+<script src="js/pages/explorer.js"></script>
+<script src="js/pages/search.js"></script>
+<script src="js/pages/rename.js"></script>
+<script src="js/pages/protect.js"></script>
+<script src="js/pages/box.js"></script>
+<script src="js/pages/format.js"></script>
+<script src="js/pages/tasks.js"></script>
+<script src="js/pages/compress.js"></script>
+<script src="js/pages/browse.js"></script>
+<script src="js/pages/toolbox.js"></script>
+<script src="js/pages/special.js"></script>
+<script src="js/pages/workflow.js"></script>
+<script src="js/pages/antivirus.js"></script>
+<script src="js/pages/vault.js"></script>
+<script src="js/pages/admin.js"></script>
+<script src="js/online/store.js"></script>
+<script src="js/online/pages.js"></script>
+<script src="js/lessons.js"></script>
+<script src="js/guide.js"></script>
+<script>App.start();</script>
+</body>
+</html>
